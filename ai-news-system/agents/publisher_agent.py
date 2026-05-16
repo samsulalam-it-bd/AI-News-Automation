@@ -23,7 +23,13 @@ class PublisherAgent:
 
     def test_wordpress_connection(self, url: str, username: str, app_password: str) -> dict:
         """Tests WordPress connection via REST API using Application Passwords"""
+        if not url:
+            return {"success": False, "error": "Endpoint URL is required"}
+            
         url = url.rstrip('/')
+        if not url.startswith('http'):
+            return {"success": False, "error": "Invalid URL format. Must start with http:// or https://"}
+
         auth_string = base64.b64encode(f"{username}:{app_password}".encode('utf-8')).decode('utf-8')
         headers = {"Authorization": f"Basic {auth_string}"}
         

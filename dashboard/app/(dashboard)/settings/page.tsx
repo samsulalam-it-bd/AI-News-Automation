@@ -1,6 +1,6 @@
 'use client';
 
-import { Save, Key, Clock, MessageCircle, Cloud, GripVertical } from 'lucide-react';
+import { Save, Key, Clock, MessageCircle, Cloud, GripVertical, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import clsx from 'clsx';
 

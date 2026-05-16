@@ -20,7 +20,8 @@ import {
   Sparkles,
   BarChart3,
   ShieldCheck,
-  ChevronDown
+  ChevronDown,
+  Globe
 } from 'lucide-react';
 import { getRecentPosts, triggerPost } from '@/lib/api';
 import clsx from 'clsx';

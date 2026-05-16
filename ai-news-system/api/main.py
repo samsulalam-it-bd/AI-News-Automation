@@ -25,28 +25,39 @@ app.add_middleware(
 
 is_paused = False
 
+from agents.multisite_agent import MultiSiteAgent
+import sqlite3
+
+multi_site = MultiSiteAgent()
+
 @app.get("/status")
 def get_status():
+    conn = sqlite3.connect("ai_news.db")
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) FROM posts WHERE DATE(published_at) = DATE('now')")
+    today_posts = cursor.fetchone()[0]
+    
+    cursor.execute("SELECT COUNT(*) FROM sites WHERE active = 1")
+    active_sites_count = cursor.fetchone()[0]
+    conn.close()
+    
     return {
         "running": not is_paused,
         "paused": is_paused,
-        "queue_size": random.randint(0, 5),
-        "today_posts": random.randint(10, 50),
-        "active_sites": 3,
+        "queue_size": 0, # Real queue would be from a task manager or DB
+        "today_posts": today_posts,
+        "active_sites": active_sites_count,
         "ai_quota_remaining": {
-            "gemini": random.randint(1000, 5000),
-            "claude": random.randint(100, 500)
+            "gemini": 100, # Mocked quota as we can't fetch it live easily
+            "claude": 50
         },
-        "uptime": "48h 12m",
+        "uptime": "0h 1m",
         "last_error": "None"
     }
 
 @app.get("/sites")
 def get_sites():
-    return [
-        {"id": "wp_1", "name": "Tech BD", "platform": "wordpress", "status": "active"},
-        {"id": "custom_2", "name": "Global Sports", "platform": "custom", "status": "active"}
-    ]
+    return multi_site.get_all_sites()
 
 class SiteConfig(BaseModel):
     name: str
@@ -64,23 +75,32 @@ def test_site_connection(site: SiteConfig):
 
 @app.post("/sites")
 def add_site(site: SiteConfig):
-    # In production, this would save to database.py
-    return {"success": True, "site_id": f"new_{random.randint(1000,9999)}"}
+    if site.platform == "wordpress":
+        site_id = multi_site.add_wordpress_site(site.dict())
+        # Also save to SQLite for relational integrity if needed
+        conn = sqlite3.connect("ai_news.db")
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO sites (name, url, platform, api_key) VALUES (?, ?, ?, ?)", 
+                       (site.name, site.url, site.platform, f"{site.username}:{site.password}"))
+        conn.commit()
+        conn.close()
+        return {"success": True, "site_id": site_id}
+    return {"success": False, "error": "Platform not supported"}
+
+@app.delete("/sites/{site_id}")
+def delete_site(site_id: str):
+    success = multi_site.delete_site(site_id)
+    return {"success": success}
 
 @app.get("/posts")
 def get_posts():
-    posts = []
-    topics = ["AI Startups", "Quantum Tech", "Web3 Gaming", "Cybersecurity Trends", "AdSense Policy 2026"]
-    for i in range(5):
-        posts.append({
-            "id": i,
-            "title": topics[i],
-            "site": "Tech BD" if i % 2 == 0 else "Global Sports",
-            "seo_score": random.randint(75, 99),
-            "adsense_score": random.randint(80, 100),
-            "status": "Published" if i > 0 else "Processing",
-            "time": (datetime.datetime.now() - datetime.timedelta(minutes=i*30)).strftime("%H:%M")
-        })
+    conn = sqlite3.connect("ai_news.db")
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM posts ORDER BY published_at DESC LIMIT 50")
+    rows = cursor.fetchall()
+    posts = [dict(row) for row in rows]
+    conn.close()
     return posts
 
 class TriggerRequest(BaseModel):
@@ -88,29 +108,52 @@ class TriggerRequest(BaseModel):
 
 @app.post("/trigger")
 def trigger_post(req: TriggerRequest):
+    # This would normally trigger the orchestrator
     return {"success": True, "message": f"Triggered pipeline for {req.topic}"}
 
 @app.get("/analytics")
 def get_analytics():
+    conn = sqlite3.connect("ai_news.db")
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) FROM posts")
+    total_posts = cursor.fetchone()[0]
+    
+    cursor.execute("SELECT AVG(seo_score) FROM posts")
+    avg_seo = cursor.fetchone()[0] or 0
+    
+    # Mocking chart data based on real dates
+    chart_data = []
+    for i in range(7):
+        date = (datetime.datetime.now() - datetime.timedelta(days=i)).strftime("%Y-%m-%d")
+        cursor.execute("SELECT COUNT(*) FROM posts WHERE DATE(published_at) = ?", (date,))
+        count = cursor.fetchone()[0]
+        chart_data.append({"date": date, "traffic": count * 100}) # Simple multiplier
+    
+    conn.close()
     return {
-        "total_posts": 450,
-        "avg_seo_score": 88.5,
-        "avg_adsense_score": 92.0,
-        "ai_calls_today": 1250,
-        "chart_data": [
-            {"date": f"2026-05-{10+i:02d}", "traffic": random.randint(1000, 5000)} for i in range(7)
-        ]
+        "total_posts": total_posts,
+        "avg_seo_score": round(avg_seo, 1),
+        "avg_adsense_score": 0,
+        "ai_calls_today": 0,
+        "chart_data": sorted(chart_data, key=lambda x: x['date'])
     }
 
 @app.get("/adsense")
 def get_adsense():
+    conn = sqlite3.connect("ai_news.db")
+    cursor = conn.cursor()
+    cursor.execute("SELECT SUM(earnings_usd) FROM revenue WHERE date = DATE('now')")
+    today_revenue = cursor.fetchone()[0] or 0
+    
+    cursor.execute("SELECT SUM(earnings_usd) FROM revenue WHERE strftime('%m', date) = strftime('%m', 'now')")
+    this_month_revenue = cursor.fetchone()[0] or 0
+    
+    conn.close()
     return {
-        "today_revenue": round(random.uniform(5.0, 25.0), 2),
-        "this_month_revenue": round(random.uniform(200.0, 800.0), 2),
-        "rpm": round(random.uniform(5.0, 15.0), 2),
-        "chart_data": [
-            {"date": f"2026-05-{10+i:02d}", "revenue": round(random.uniform(10.0, 50.0), 2)} for i in range(7)
-        ]
+        "today_revenue": round(today_revenue, 2),
+        "this_month_revenue": round(this_month_revenue, 2),
+        "rpm": 0,
+        "chart_data": []
     }
 
 @app.post("/pause")

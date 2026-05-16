@@ -123,7 +123,7 @@ export default function SeoCenterPage() {
                 <span className="text-emerald-600 font-bold">0</span>
               </div>
               <div className="flex justify-between items-center p-3 bg-red-50 rounded-lg border border-red-100">
-                <span className="font-medium text-red-700">Large Images (>200kb)</span>
+                <span className="font-medium text-red-700">Large Images (&gt;200kb)</span>
                 <span className="text-red-700 font-bold">12</span>
               </div>
             </div>
