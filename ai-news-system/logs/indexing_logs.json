@@ -1,0 +1,22 @@
+[
+  {
+    "post_url": "https://mocksite.com/ai-news-2026-update",
+    "indexnow": {
+      "success": true,
+      "engines": [
+        "Bing",
+        "Yandex",
+        "Seznam"
+      ]
+    },
+    "google": {
+      "success": true,
+      "quota_remaining": 199
+    },
+    "bing": {
+      "success": true
+    },
+    "sitemap_pinged": true,
+    "submitted_at": "2026-05-16T02:07:57.588873"
+  }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "wp_d56ed7ca",
+    "type": "wordpress",
+    "name": "Tech News BD",
+    "url": "https://technews.bd",
+    "username": "admin",
+    "app_password": "xxxx",
+    "language": "bn",
+    "category_focus": "technology",
+    "daily_post_limit": 5,
+    "adsense_status": "approved",
+    "adsense_publisher_id": null,
+    "active": true,
+    "created_at": "2026-05-16T02:21:08.901339"
+  }
+]
